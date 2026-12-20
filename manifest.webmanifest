@@ -1,0 +1,16 @@
+{
+  "name": "Steady prenatal movement",
+  "short_name": "Steady",
+  "description": "Guided prenatal yoga and pregnancy-safe strength sessions, weeks 32 to 40.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6f5",
+  "theme_color": "#1c6e69",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

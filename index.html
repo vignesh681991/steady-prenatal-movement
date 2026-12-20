@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Steady prenatal movement</title>
+<meta name="claude:search" content="A phone-first guided workout app for the last weeks of pregnancy. It rotates prenatal yoga, pregnancy-safe strength sessions, short relief routines for wrists and night leg cramps, and a daily check-in, with a timer and spoken cues. Similar to a prenatal fitness or pregnancy exercise planner.">
+<meta name="theme-color" content="#1c6e69">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one-handed phone app, big targets, calm teal with a plum accent for the "move now" action. */
+:root{
+  --bg:#f3f6f5; --surface:#ffffff; --ink:#14302e; --muted:#566d6a; --line:#d8e3e1;
+  --brand:#1c6e69; --brand-ink:#ffffff; --brand-soft:#e0efed;
+  --accent:#8a3f6b; --accent-soft:#f4e6ee;
+  --warn:#9a4a00; --warn-soft:#fff2dc; --stop:#a1262b; --stop-soft:#fbe7e7;
+  --font-display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1a19; --surface:#162625; --ink:#e6f0ee; --muted:#9bb3af; --line:#27403d;
+    --brand:#5cc2ba; --brand-ink:#08201e; --brand-soft:#1b3835;
+    --accent:#e08ab9; --accent-soft:#3a2231;
+    --warn:#f0b35d; --warn-soft:#3a2b12; --stop:#ff8e92; --stop-soft:#3c1b1d;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1a19; --surface:#162625; --ink:#e6f0ee; --muted:#9bb3af; --line:#27403d;
+  --brand:#5cc2ba; --brand-ink:#08201e; --brand-soft:#1b3835;
+  --accent:#e08ab9; --accent-soft:#3a2231;
+  --warn:#f0b35d; --warn-soft:#3a2b12; --stop:#ff8e92; --stop-soft:#3c1b1d;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:17px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--font-display);margin:0;line-height:1.15;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{max-width:560px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{color:#2a0f20}}
+:root[data-theme="dark"] .btn.primary{color:#2a0f20}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.block{width:100%}
+.btn.small{min-height:44px;padding:0 14px;font-size:15px}
+.btn.stop{background:var(--stop-soft);border-color:var(--stop);color:var(--stop)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font-size:13px;font-weight:600}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.banner{border-radius:14px;padding:12px 14px;margin-top:14px;background:var(--warn-soft);color:var(--warn);font-size:15px}
+.banner.stop{background:var(--stop-soft);color:var(--stop)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs .in{display:flex;width:100%;max-width:560px}
+nav.tabs button{flex:1;min-height:60px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted)}
+nav.tabs button[aria-current="page"]{color:var(--brand);box-shadow:inset 0 3px 0 var(--brand)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs" aria-label="Sections"><div class="in">
+  <button data-a="tab" data-v="today">Today</button>
+  <button data-a="tab" data-v="plan">Plan</button>
+  <button data-a="tab" data-v="log">Progress</button>
+  <button data-a="tab" data-v="learn">Learn</button>
+</div></nav>
+
+<style>
+/* Today */
+.hero h1{font-size:30px}
+.hero .sub{margin-top:6px;color:var(--muted)}
+.sess-name{font-size:24px;margin-top:6px}
+.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.day{border:1.5px solid var(--line);border-radius:12px;padding:8px 2px;text-align:center;font-size:12px;background:var(--bg);min-width:0}
+.day b{display:block;font-size:13px}
+.day.today{border-color:var(--brand);background:var(--brand-soft)}
+.day.done{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.quick button{min-height:84px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);padding:8px;font-weight:600;font-size:15px;line-height:1.2}
+.quick small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:4px}
+.seg{display:flex;gap:8px;margin-top:10px}
+.seg button{flex:1;min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.swap{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.swap button{min-height:44px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;font-weight:600}
+.swap button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+</style>
+<style>
+/* Plan, log, learn */
+table.plan{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+table.plan td,table.plan th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.plan tr.now td{background:var(--brand-soft)}
+details{border-top:1px solid var(--line);padding:10px 0}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+ol.steps{margin:8px 0 0;padding-left:20px;font-size:15px}
+ol.steps li{margin-top:4px}
+.ev{border-top:1px solid var(--line);padding:12px 0}
+.ev h3{font-size:17px}
+.ev a{color:var(--brand);font-weight:600}
+.rate{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.r-well{background:var(--brand-soft);color:var(--brand)}
+.r-some{background:var(--warn-soft);color:var(--warn)}
+.r-un{background:var(--stop-soft);color:var(--stop)}
+.bars{display:flex;gap:4px;align-items:flex-end;height:64px;margin-top:10px}
+.bars i{flex:1;background:var(--brand);border-radius:4px 4px 0 0;min-height:3px}
+.bars i.zero{background:var(--line)}
+label.f{display:block;font-weight:600;margin-top:14px}
+input[type=date],input[type=time],input[type=text]{min-height:48px;width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.logrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+</style>
+<style>
+/* Player */
+.player{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.player .in{width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px;flex:1}
+.segs{display:flex;gap:2px}
+.segs i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.segs i.d{background:var(--brand)}
+.segs i.c{background:var(--accent)}
+.pname{font-size:26px}
+.ring{position:relative;width:168px;height:168px;margin:0 auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .big{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-display);font-size:44px;font-weight:700;font-variant-numeric:tabular-nums}
+.ring .big small{font-family:var(--font-body);font-size:14px;font-weight:500;color:var(--muted)}
+.cue{font-size:17px}
+.figbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:4px 10px 0;text-align:center}
+.fig{width:auto;max-width:100%;height:124px;display:block;margin:0 auto}
+.fig.two .fa{animation:figA 2.8s ease-in-out infinite}
+.fig.two .fb{animation:figB 2.8s ease-in-out infinite}
+@keyframes figA{0%,35%{opacity:1}50%,85%{opacity:0}100%{opacity:1}}
+@keyframes figB{0%,35%{opacity:0}50%,85%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fig.two .fb{opacity:.3}}
+.figcap{font-size:12px;color:var(--muted);margin:0 0 4px}
+.wnote{background:var(--brand-soft);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:15px}
+.ctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{background:var(--surface);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet.center{align-items:center}
+.sheet.center .box{border-radius:22px;margin:16px}
+</style>
+
+<script src="figures.js"></script>
+<script>
+"use strict";
+/* ---------- Exercise library ---------- */
+const EX = {
+  breath:{n:"Seated breathing",c:"Sit tall on a cushion or chair, feet flat. Breathe in through your nose for four, out slowly through your mouth for six. Let your jaw and shoulders soften."},
+  neck:{n:"Neck and shoulder rolls",c:"Roll your shoulders slowly back. Then tip one ear toward a shoulder, and switch. Never force it."},
+  seatcat:{n:"Seated cat-cow",c:"Breathe in, lift your chest and look forward. Breathe out and round your back gently. Move slowly.",w:"Rest your forearms on your thighs instead of pressing with your hands."},
+  sidebend:{n:"Standing side stretch",c:"Feet hip-width apart. Reach one arm up and over, lengthening along your side. Keep both feet planted."},
+  goddess:{n:"Supported goddess squat",c:"Stand beside a wall or chair, feet a little wider than your hips, toes slightly out. Sink only as far as is comfortable, knees over toes. Keep breathing.",w:"Keep your hands on your hips or hold the chair with a loose grip."},
+  garland:{n:"Supported deep squat",c:"Hold a sturdy chair back. Lower into a squat with heels down, or sit on a bolster between your feet. Stay pain-free, and stand up slowly."},
+  hipcircle:{n:"Hip circles",c:"Sit on a birth ball or chair. Draw slow circles with your hips, then change direction."},
+  warrior:{n:"Short warrior II at the wall",c:"Feet about one leg-length apart, front knee bent over the ankle, back foot angled. Arms out or hands on hips. Stop if your pelvis pinches.",w:"Rest your fingertips on the wall, or keep hands on hips."},
+  twist:{n:"Open seated twist",c:"Sit tall with knees apart so your belly has room. Turn from your upper back toward the open side. Do not twist across the bump."},
+  fold:{n:"Supported forward fold",c:"Rest your forearms on a counter or chair seat and step back until your back is long. Breathe into your sides.",w:"Forearms stay flat, so your wrists carry no weight."},
+  figure4:{n:"Chair figure-four",c:"Sit tall and rest one ankle on the opposite knee. Hinge forward slightly with a long spine until you feel a mild hip stretch."},
+  child:{n:"Wide-knee child's pose on bolster",c:"Kneel with knees comfortably wide and stack cushions in front. Rest your forearms and cheek on them. Come out if your pelvis pinches or your knees complain."},
+  calf:{n:"Wall calf stretch",c:"Hands on the wall, one foot back with the heel down and back leg straight. Lean in until you feel a mild stretch. No bouncing.",w:"Rest your forearms on the wall instead of your palms."},
+  ankle:{n:"Ankle circles and toe curls",c:"Sit and lift one foot. Draw slow circles with your toes, then point and flex ten times. Swap feet."},
+  sidelying:{n:"Side-lying rest",c:"Lie on your side with a pillow between your knees and another under your belly. Breathe in through your nose and out long and slow."},
+  pfloor:{n:"Pelvic floor lift and release",c:"Sit or lie on your side. Breathe in and relax. Breathe out and gently lift, as if stopping wind and urine. Hold three to five seconds, then release fully. Do not hold your breath or squeeze your buttocks."},
+  pfrelease:{n:"Pelvic floor lengthening",c:"Sit comfortably. Breathe in and let your pelvic floor drop and soften, like a flower opening. Breathe out and keep it soft. This is about releasing, not squeezing."},
+  wristreset:{n:"Wrist and hand reset",c:"Shake your hands out. Slowly make a fist, then spread your fingers wide, ten times. Press your palms gently together at chest height for fifteen seconds. Stop short of pain."},
+  march:{n:"Marching in place",c:"Lift your knees gently and swing your arms. Keep a hand near a wall if balance feels off. You should be able to talk."},
+  chest:{n:"Doorway chest opener",c:"Forearm on the door frame, elbow at shoulder height. Step through gently until you feel the front of your shoulder open."},
+  wallangel:{n:"Wall angels",c:"Back against the wall, elbows bent. Slide your arms up and down, keeping contact only as far as is comfortable."},
+  walk:{n:"Easy walk",c:"Walk at a pace where you can hold a conversation. In the heat, go early or late, or use an air-conditioned mall. Carry water and rest in the shade."},
+  sitstand:{n:"Chair sit-to-stand",c:"Sit near the front of a sturdy chair, feet hip-width. Stand up on an exhale. Sit back slowly over three seconds."},
+  wallsquat:{n:"Ball wall squat",c:"Put a ball between your back and the wall, feet shoulder-width. Lower to a comfortable depth and press up on an exhale."},
+  calfraise:{n:"Calf raises",c:"Fingertips on a counter. Rise onto your toes, then lower slowly over three seconds.",w:"Use fingertips only, or rest your forearms on the counter."},
+  clam:{n:"Side-lying clamshell",c:"Lie on your side, knees bent, pillow under your belly. Keep your feet together and open the top knee slowly."},
+  hinge:{n:"Standing hip hinge",c:"Hands on your thighs. Push your hips back with a long spine and soft knees, then stand tall. Squeeze your glutes at the top."},
+  row:{n:"Band row",c:"Band anchored at chest height on a door handle. Pull your elbows back and squeeze your shoulder blades. Return slowly.",w:"Loop the band around your forearms so you do not have to grip."},
+  pullapart:{n:"Band pull-apart",c:"Arms in front at chest height. Pull the band apart by squeezing your shoulder blades together.",w:"Loop the band around your forearms, or do the move with no band."},
+  press:{n:"Seated shoulder press",c:"Light dumbbells of one to two kilos, palms facing each other. Back supported. Press up on an exhale and lower slowly.",w:"Skip the weights. Raise your bare arms out to the sides to shoulder height instead."},
+  pushup:{n:"Counter push-up",c:"Hands on a sturdy counter, body in a slanted straight line. Bend your elbows, then press away.",w:"Make fists, or lean on your forearms against the wall and press away. Skip it if your wrists are sore."},
+  pallof:{n:"Band anti-rotation press",c:"Band at chest height, stand side-on to it with hands at your chest. Press straight out, hold two seconds, and return. Do not let the band turn you.",w:"Loop the band around your forearms."},
+  pelvtilt:{n:"Wall pelvic tilts",c:"Back to the wall, knees soft. Breathe out and gently tuck your tailbone so your low back flattens. Breathe in and release."}
+};
+/* step shorthand: t(ex, secs, sides) timed; r(ex, reps, sets, sides) counted */
+const t=(ex,s,lr)=>({k:"t",ex,s,lr:!!lr});
+const r=(ex,n,sets,lr)=>({k:"r",ex,n,sets,lr:!!lr});
+
+const SESSIONS = {
+  yogaA:{name:"Yoga: hips and pelvis",kind:"yoga",focus:"Hips, pelvis and breathing",steps:[t("breath",90),t("neck",60),t("seatcat",60),t("sidebend",40,1),t("goddess",60),t("garland",60),t("hipcircle",90),t("warrior",40,1),t("twist",40,1),t("fold",60),t("pfloor",90),t("calf",30,1),t("sidelying",180)]},
+  yogaB:{name:"Yoga: back and shoulders",kind:"yoga",focus:"Back and shoulders with no hand-weight poses",steps:[t("breath",90),t("neck",60),t("seatcat",60),t("wallangel",60),t("chest",60),t("fold",60),t("figure4",40,1),t("child",90),t("wristreset",120),t("calf",30,1),t("sidelying",180)]},
+  yogaC:{name:"Yoga: long restorative flow",kind:"long",focus:"Longer, slower, stretch and breathe",steps:[t("breath",120),t("seatcat",90),t("sidebend",45,1),t("goddess",90),t("garland",90),t("warrior",45,1),t("fold",90),t("figure4",60,1),t("twist",45,1),t("child",120),t("hipcircle",90),t("wristreset",120),t("calf",45,1),t("pfloor",120),t("sidelying",300)]},
+  strA:{name:"Strength: legs and hips",kind:"strength",focus:"Legs, glutes and calves",steps:[t("march",90),r("sitstand",10,2),r("wallsquat",8,2),r("calfraise",12,2),r("clam",10,2,1),r("hinge",10,2),r("pfloor",5,2),t("calf",30,1),t("breath",60)]},
+  strB:{name:"Strength: upper body and core",kind:"strength",focus:"Back, shoulders and anti-rotation core",steps:[t("march",90),r("row",10,2),r("pullapart",10,2),r("press",8,2),r("pushup",8,2),r("pallof",8,2,1),r("pelvtilt",10,2),t("neck",45),t("wristreset",90),t("breath",60)]},
+  strC:{name:"Strength: full circuit",kind:"long",focus:"Everything, at an easy-to-moderate effort",steps:[t("march",120),r("sitstand",10,2),r("row",10,2),r("wallsquat",8,2),r("pullapart",10,2),r("calfraise",12,2),r("pallof",8,2,1),r("clam",10,2,1),r("hinge",10,2),r("pfloor",5,2),t("calf",45,1),t("wristreset",90),t("breath",90)]},
+  reset:{name:"Walk and floor reset",kind:"gentle",focus:"An easy walk plus pelvic floor and ankles",steps:[t("walk",600),t("pfloor",100),t("ankle",60),t("calf",30,1)]},
+  restore:{name:"Rest day: restore",kind:"restore",focus:"Slow breathing, wrist care and rest",steps:[t("breath",120),t("neck",60),t("wristreset",120),t("pfrelease",90),t("calf",30,1),t("sidelying",240)]},
+  wristq:{name:"Wrist and hand reset",kind:"quick",quick:1,focus:"3 minutes for sore wrists and hands",steps:[t("wristreset",120),t("chest",40),t("neck",40)]},
+  nightq:{name:"Night calf ease",kind:"quick",quick:1,focus:"Gentle calf and ankle routine before bed",steps:[t("ankle",45),t("calf",40,1),t("breath",60),t("sidelying",60)]},
+  pfq:{name:"Pelvic floor practice",kind:"quick",quick:1,focus:"Lift and release, then lengthen",steps:[t("pfloor",120),t("pfrelease",90)]}
+};
+const DOW_PLAN={1:"yogaA",2:"strA",3:"reset",4:"yogaB",5:"strB",0:"restore"};
+const DOW_NAME=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const SHORT={yogaA:"Yoga",yogaB:"Yoga",yogaC:"Yoga",strA:"Strong",strB:"Strong",strC:"Strong",reset:"Walk",restore:"Rest"};
+const PHASES=[
+  {name:"Steady",from:32,to:34,note:"Build the habit. Two sets in strength sessions, normal yoga length."},
+  {name:"Maintain",from:35,to:37,note:"Hold the same plan but expect to feel heavier. Rest more between sets."},
+  {name:"Prepare",from:38,to:40,note:"One set in strength sessions, extra slow breathing and pelvic floor lengthening. Labour can start from week 37, so keep sessions short and flexible."}
+];
+
+/* ---------- State ---------- */
+const LS="steady.v1";
+function defaults(){return {anchor:"2026-12-22",wrist:true,voice:true,logs:[],cramps:{},walks:{},swap:{},remind:"18:00",gate:{}}}
+let S=defaults();
+try{const raw=localStorage.getItem(LS);if(raw)S=Object.assign(defaults(),JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+let tab="today", openPlan=null, P=null, sheet=null, ctx=null, beepCtx=null, wake=null, tick=null;
+
+/* ---------- Date helpers ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const dayDiff=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt=d=>d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()];
+function gest(d){const g=224+dayDiff(parse(S.anchor),d);return {days:g,w:Math.floor(g/7),d:((g%7)+7)%7}}
+function phaseOf(w){return w>=38?2:w>=35?1:0}
+const MON0=new Date(2026,11,21);
+function sessionFor(d){
+  const dow=d.getDay();
+  if(dow===6){const wk=Math.floor(dayDiff(MON0,d)/7);return (((wk%2)+2)%2===0)?"yogaC":"strC"}
+  return DOW_PLAN[dow];
+}
+function todaySession(d){return S.swap[ymd(d)]||sessionFor(d)}
+function mondayOf(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x}
+
+/* ---------- Building steps ---------- */
+function buildSteps(id,w){
+  const sess=SESSIONS[id], ph=phaseOf(w), out=[];
+  const pushTimed=(ex,s,side)=>out.push({k:"t",ex,s,side});
+  sess.steps.forEach(st=>{
+    const sides=st.lr?["Left","Right"]:[null];
+    sides.forEach(side=>{
+      if(st.k==="t"){pushTimed(st.ex,st.s,side)}
+      else{
+        const sets=ph===2?1:st.sets;
+        for(let i=1;i<=sets;i++){
+          out.push({k:"r",ex:st.ex,n:st.n,set:i,sets,side});
+          const last=(i===sets)&&(side!=="Left");
+          if(!last)out.push({k:"rest",s:30,next:st.ex});
+        }
+      }
+    });
+  });
+  if(ph===2&&["yoga","long","restore"].includes(sess.kind)){pushTimed("breath",120,null);pushTimed("pfrelease",90,null)}
+  return out;
+}
+function estMin(steps){let s=0;steps.forEach(x=>{s+=x.k==="r"?x.n*4+8:x.s});return Math.max(1,Math.round(s/60))}
+
+/* ---------- Audio / voice ---------- */
+function beep(f,ms){try{if(!beepCtx)return;const o=beepCtx.createOscillator(),g=beepCtx.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(beepCtx.destination);o.start();o.stop(beepCtx.currentTime+ms/1000)}catch(e){}}
+function speak(text){
+  if(!S.voice)return;
+  try{if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.95;speechSynthesis.speak(u)}catch(e){}
+}
+async function lockOn(){try{if(navigator.wakeLock)wake=await navigator.wakeLock.request("screen")}catch(e){}}
+function lockOff(){try{if(wake){wake.release();wake=null}}catch(e){}}
+
+/* ---------- Player ---------- */
+function startSession(id){
+  const g=gest(new Date());
+  P={id,steps:buildSteps(id,g.w),i:0,paused:false,t0:0,left:0,began:Date.now(),stage:"gate"};
+  try{beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  render();
+}
+function enterStep(){
+  const s=P.steps[P.i];
+  if(!s){finishSession();return}
+  P.paused=false;
+  if(s.k==="r"){P.left=0}else{P.left=s.s}
+  P.t0=Date.now();
+  const e=EX[s.ex||s.next];
+  if(s.k==="rest"){speak("Rest. Next: "+EX[s.next].n)}
+  else{
+    let line=(s.side?s.side+" side. ":"")+e.n+". "+e.c;
+    if(S.wrist&&e.w)line+=" Wrist friendly option: "+e.w;
+    if(s.k==="r")line+=" "+s.n+" repetitions.";
+    speak(line);
+  }
+  render();
+  clearInterval(tick);
+  tick=setInterval(onTick,200);
+}
+function onTick(){
+  if(!P||P.stage!=="run"||P.paused)return;
+  const s=P.steps[P.i];
+  if(!s||s.k==="r")return;
+  const rem=P.left-(Date.now()-P.t0)/1000;
+  if(rem<=0){beep(880,180);nextStep();return}
+  if(rem<=3&&Math.ceil(rem)!==P.lastBeep){P.lastBeep=Math.ceil(rem);beep(520,70)}
+  paint(rem);
+}
+function paint(rem){
+  const s=P.steps[P.i];
+  const tx=document.getElementById("ptime"), rg=document.getElementById("pring");
+  if(!tx||!rg||!s)return;
+  const tot=s.s, c=565.5, v=Math.max(0,rem);
+  tx.firstChild.nodeValue=Math.ceil(v>=60?v:v);
+  tx.firstChild.nodeValue=v>=60?Math.floor(v/60)+":"+pad(Math.ceil(v%60)===60?59:Math.ceil(v%60)):Math.ceil(v);
+  rg.setAttribute("stroke-dashoffset",String(c*(1-(tot-v)/tot)));
+}
+function nextStep(){P.i++;P.lastBeep=0;if(P.i>=P.steps.length){finishSession()}else{enterStep()}}
+function finishSession(){clearInterval(tick);lockOff();try{speechSynthesis.cancel()}catch(e){}P.stage="checkin";beep(660,250);render()}
+
+/* ---------- Views ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function weekMinutes(d){
+  const mon=mondayOf(d), a=ymd(mon), b=ymd(addDays(mon,6));
+  let m=0;
+  S.logs.forEach(l=>{if(l.d>=a&&l.d<=b)m+=l.mins});
+  Object.keys(S.walks).forEach(k=>{if(k>=a&&k<=b)m+=S.walks[k]});
+  return m;
+}
+function doneOn(ds){return S.logs.some(l=>l.d===ds&&!SESSIONS[l.id]?.quick)}
+
+function viewToday(){
+  const now=new Date(), g=gest(now), ph=PHASES[phaseOf(g.w)], id=todaySession(now), sess=SESSIONS[id];
+  const steps=buildSteps(id,g.w), mins=estMin(steps);
+  const toGo=280-g.days, edd=addDays(now,toGo);
+  const key=ymd(now), wm=weekMinutes(now), last=S.logs.filter(l=>!SESSIONS[l.id]?.quick).slice(-1)[0];
+  let adv="";
+  if(last){
+    if(last.pelvis>=7||last.wrist>=7)adv=`<div class="banner stop">Pain was high at your last check-in (wrists ${last.wrist}, pelvis and back ${last.pelvis}). Choose a gentle session today and tell your OB or midwife soon. If it is severe, get checked.</div>`;
+    else if(last.pelvis>=5||last.wrist>=5)adv=`<div class="banner">Some soreness last time (wrists ${last.wrist}, pelvis and back ${last.pelvis}). Go gently, skip any move that hurts, and consider the Walk or Rest day session.</div>`;
+  }
+  const mon=mondayOf(now);
+  let strip="";
+  for(let i=0;i<7;i++){const d=addDays(mon,i),ds=ymd(d),sid=todaySession(d);
+    strip+=`<div class="day ${ds===key?"today":""} ${doneOn(ds)?"done":""}"><b>${DOW_NAME[d.getDay()]}</b>${SHORT[sid]||""}${doneOn(ds)?" ✓":""}</div>`}
+  const c=S.cramps[key];
+  const swaps=["yogaA","yogaB","yogaC","strA","strB","strC","reset","restore"].map(k=>`<button data-a="swap" data-v="${k}" aria-pressed="${k===id}">${esc(SESSIONS[k].name.replace(/^(Yoga|Strength): /,""))}${k.startsWith("yoga")?" (yoga)":k.startsWith("str")?" (strength)":""}</button>`).join("");
+  return `
+  <div class="hero">
+    <div class="eyebrow">${DOW_NAME[now.getDay()]} ${fmt(now)}</div>
+    <h1>${g.w} weeks${g.d?" "+g.d+(g.d===1?" day":" days"):""}</h1>
+    <p class="sub">About ${toGo} days to go, due around ${fmt(addDays(now,toGo))}. <span class="chip">${ph.name} phase</span></p>
+  </div>
+  ${adv}
+  <div class="card">
+    <div class="eyebrow">Today's session · about ${mins} min</div>
+    <h2 class="sess-name">${esc(sess.name)}</h2>
+    <p class="muted">${esc(sess.focus)}. Effort: easy to somewhat hard. You should be able to talk in full sentences.</p>
+    <button class="btn primary block" style="margin-top:14px;min-height:60px;font-size:19px" data-a="start" data-v="${id}">Start session</button>
+    <details style="margin-top:12px;border-top:0;padding:0"><summary>Swap today's session</summary><div class="swap">${swaps}</div></details>
+  </div>
+  <div class="card">
+    <div class="eyebrow">Quick relief</div>
+    <div class="quick">
+      <button data-a="start" data-v="wristq">Wrists and hands<small>3 min</small></button>
+      <button data-a="start" data-v="nightq">Night calf ease<small>4 min, before bed</small></button>
+      <button data-a="start" data-v="pfq">Pelvic floor<small>4 min</small></button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="eyebrow">Leg cramps last night</div>
+    <div class="seg" role="group" aria-label="Leg cramps last night">
+      ${[0,1,2,3].map(n=>`<button data-a="cramp" data-v="${n}" aria-pressed="${c===n}">${n===3?"3+":n}</button>`).join("")}
+    </div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><div class="eyebrow">This week</div><div><b>${wm}</b> of 150 min</div></div>
+    <div class="bar"><i style="width:${Math.min(100,wm/150*100)}%"></i></div>
+    <div class="week-strip">${strip}</div>
+    <div class="row wrap" style="margin-top:12px"><span class="muted">Log a walk:</span>
+      <button class="btn small" data-a="walk" data-v="10">+10 min</button><button class="btn small" data-a="walk" data-v="20">+20 min</button>
+      ${S.walks[key]?`<button class="btn small" data-a="walk" data-v="-1">Undo today (${S.walks[key]})</button>`:""}
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:10px">150 minutes a week is the guideline target for a healthy pregnancy. Less still helps, so on a rough day do what you can.</p>
+  </div>
+  <p class="muted" style="font-size:13px;margin-top:16px">Stop and get help for bleeding, leaking fluid, regular painful tightening, chest pain, severe headache, one-sided calf pain, or reduced baby movement. Ambulance in Singapore: 995.</p>`;
+}
+
+function viewPlan(){
+  const now=new Date(), g=gest(now);
+  let rows="";
+  for(let w=32;w<=40;w++){
+    const st=addDays(parse(S.anchor),(w-32)*7), ph=PHASES[phaseOf(w)];
+    rows+=`<tr class="${w===g.w?"now":""}"><td><b>${w}</b></td><td>${fmt(st)} – ${fmt(addDays(st,6))}</td><td>${ph.name}</td></tr>`;
+  }
+  const week=[1,2,3,4,5,6,0].map(dow=>{
+    if(dow===6)return `<tr><td>Sat</td><td>Yoga flow or full strength circuit, alternating each week</td></tr>`;
+    return `<tr><td>${DOW_NAME[dow]}</td><td>${esc(SESSIONS[DOW_PLAN[dow]].name)}</td></tr>`}).join("");
+  const order=["yogaA","yogaB","yogaC","strA","strB","strC","reset","restore","wristq","nightq","pfq"];
+  const det=order.map(id=>{
+    const steps=buildSteps(id,Math.max(32,g.w));
+    const li=steps.filter(s=>s.k!=="rest").map(s=>{
+      const e=EX[s.ex];
+      if(s.k==="t")return `<li>${esc(e.n)}${s.side?" ("+s.side+")":""} · ${s.s>=60?Math.round(s.s/6)/10+" min":s.s+" s"}</li>`;
+      return `<li>${esc(e.n)}${s.side?" ("+s.side+")":""} · set ${s.set} of ${s.sets}, ${s.n} reps</li>`}).join("");
+    return `<details><summary>${esc(SESSIONS[id].name)} · about ${estMin(steps)} min</summary><ol class="steps">${li}</ol></details>`}).join("");
+  return `
+  <h1 style="font-size:28px">Plan, weeks 32 to 40</h1>
+  <p class="muted" style="margin-top:6px">Yoga and strength alternate across the week. Walking fills the gaps toward 150 minutes.</p>
+  <div class="card"><div class="eyebrow">Weekly rotation</div><table class="plan"><tbody>${week}</tbody></table></div>
+  <div class="card"><div class="eyebrow">Phases</div>
+    ${PHASES.map(p=>`<p style="margin-top:10px"><b>Weeks ${p.from}–${p.to}: ${p.name}.</b> ${esc(p.note)}</p>`).join("")}
+    <table class="plan"><thead><tr><th>Week</th><th>Dates</th><th>Phase</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>
+  <div class="card"><div class="eyebrow">Every session</div>${det}</div>`;
+}
+
+function viewLog(){
+  const now=new Date(); let bars="", cnt=0, nights=0;
+  for(let i=13;i>=0;i--){const ds=ymd(addDays(now,-i)),v=S.cramps[ds];
+    if(v!==undefined){cnt+=v;nights++}
+    bars+=`<i class="${v?"":"zero"}" style="height:${v===undefined?3:Math.max(6,v*20)}px" title="${ds}: ${v===undefined?"not logged":v}"></i>`}
+  const logs=S.logs.slice().reverse().slice(0,14).map(l=>`<div class="logrow"><span>${fmt(parse(l.d))} · ${esc(SESSIONS[l.id]?.name||l.id)}</span><span class="muted">${l.mins} min · wrists ${l.wrist} · pelvis ${l.pelvis}</span></div>`).join("")||`<p class="muted" style="margin-top:8px">No sessions logged yet.</p>`;
+  return `
+  <h1 style="font-size:28px">Progress</h1>
+  <div class="card"><div class="eyebrow">Leg cramps, last 14 nights</div>
+    <div class="bars" aria-hidden="true">${bars}</div>
+    <p class="muted" style="margin-top:8px">${nights?`${cnt} cramps over ${nights} logged nights.`:"Log last night's cramps on the Today screen."}</p></div>
+  <div class="card"><div class="eyebrow">Recent sessions</div>${logs}</div>
+  <div class="card"><div class="eyebrow">For your next OB or midwife visit</div>
+    <p class="muted" style="margin-top:6px">Copies a short summary of sessions, pain scores and cramps.</p>
+    <button class="btn block" style="margin-top:10px" data-a="copy">Copy summary</button><p id="copied" class="muted" style="margin-top:8px"></p></div>`;
+}
+
+function evItem(t,rate,cls,d,links){return `<div class="ev"><h3>${esc(t)}<span class="rate ${cls}">${rate}</span></h3><p style="margin-top:6px">${d}</p><p style="margin-top:6px;font-size:15px">${links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join(" · ")}</p></div>`}
+function viewLearn(){
+  const cal=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Prenatal movement session")}&details=${encodeURIComponent("Open the Steady app and do today's session.")}&dates=${S.anchor.replace(/-/g,"")}T${S.remind.replace(":","")}00/${S.anchor.replace(/-/g,"")}T${pad((+S.remind.slice(0,2)+1)%24)}${S.remind.slice(3)}00&recur=${encodeURIComponent("RRULE:FREQ=DAILY;COUNT=57")}`;
+  return `
+  <h1 style="font-size:28px">Learn</h1>
+  <div class="card" style="border-color:var(--stop)"><div class="eyebrow" style="color:var(--stop)">Stop and get help</div>
+    <p style="margin-top:8px">Stop exercising and contact your OB, midwife or hospital maternity unit for any of these:</p>
+    <ul style="margin:8px 0 0;padding-left:20px">
+      <li>Vaginal bleeding or fluid leaking</li>
+      <li>Regular, painful tightening that is not settling with rest</li>
+      <li>Chest pain, a racing heartbeat, severe shortness of breath or dizziness</li>
+      <li>Severe headache or changes in your vision</li>
+      <li>Pain, redness or swelling in one calf</li>
+      <li>Severe pelvic, back or belly pain</li>
+      <li>Your baby moving less than usual</li>
+    </ul>
+    <p style="margin-top:8px">In an emergency in Singapore, call 995.</p></div>
+  <div class="card"><div class="eyebrow">If a leg cramp hits</div>
+    <p style="margin-top:8px">Straighten the leg, pull your toes up toward your shin, then stand and put weight on it. Rub the calf gently. This is the usual first-aid advice. No trial has tested it, so treat it as comfort, not treatment.</p></div>
+  <div class="card"><div class="eyebrow">Sore wrists and hands</div>
+    <p style="margin-top:8px">Aching, numbness or tingling in the hands is common in pregnancy, often from fluid pressing on a nerve at the wrist. Tell your OB or physio, especially if it wakes you at night. Wrist saver mode in this app removes hand-weight moves and offers alternatives.</p></div>
+  <div class="card"><div class="eyebrow">What the research says</div>
+    ${evItem("Staying active is safe in a healthy pregnancy","Well supported","r-well","The 2019 Canadian guideline recommends at least 150 minutes a week of moderate activity, including strength and pelvic floor work, for pregnancies without contraindications.",[["Guideline summary","https://pubmed.ncbi.nlm.nih.gov/30297272/"]])}
+    ${evItem("Strength training","Some support","r-some","Reviews report no harm and benefits such as less fatigue and back pain. Evidence on exact loads is thinner, so every session stays at talk-test effort.",[["Overview, 2024","https://pubmed.ncbi.nlm.nih.gov/38912201/"]])}
+    ${evItem("Yoga for anxiety, stress and low mood","Some support","r-some","A meta-analysis of 29 trials (2,217 women) found less anxiety, depression and perceived stress with pregnancy yoga.",[["Meta-analysis, 2022","https://pmc.ncbi.nlm.nih.gov/articles/PMC8957136/"]])}
+    ${evItem("Exercise for back and pelvic pain","Some support","r-some","Exercise did not reliably prevent back or pelvic girdle pain. Women following a programme did manage the pain and function better. So this app promises better coping, not a cure.",[["BJSM meta-analysis","https://pubmed.ncbi.nlm.nih.gov/30337344/"],["16-trial review","https://pmc.ncbi.nlm.nih.gov/articles/PMC10431689/"]])}
+    ${evItem("Pelvic floor training","Some support","r-some","Women without leakage who trained their pelvic floor in pregnancy reported less urine leakage late in pregnancy. The trials are small and the evidence is low quality.",[["Cochrane review","https://pmc.ncbi.nlm.nih.gov/articles/PMC6486304"]])}
+    ${evItem("Treating leg cramps","Unproven","r-un","Cochrane found magnesium, calcium and vitamin trials inconsistent and low quality. No trial tested stretching. Calf stretches and slow calf raises are low-risk comfort measures here. Ask your OB before taking any supplement.",[["Cochrane review","https://pubmed.ncbi.nlm.nih.gov/33275278/"]])}
+    ${evItem("Avoid lying flat on your back","Standard advice","r-well","From the second trimester, patient guidance says to avoid exercises lying flat on the back. Every move here is seated, standing or side-lying.",[["NHS-style patient guide","https://www.ncbi.nlm.nih.gov/books/NBK582697/"]])}
+    ${evItem("Stop at about 80% of a stretch","Expert advice","r-some","Relaxin loosens ligaments in pregnancy, so yoga teachers advise stopping before the end of your range. This is practice advice, not trial evidence.",[["Yoga International tips","https://yogainternational.com/article/view/safe-prenatal-yoga-tips-for-each-trimester"]])}
+    ${evItem("Easing labour","Not claimed","r-un","This app makes no promise that yoga, squats or strength work will shorten or ease labour.",[])}
+    <p class="muted" style="margin-top:12px;font-size:14px">Built from published guidelines and reviews. Not reviewed by a clinician and not medical advice. Her OB or midwife has the final say.</p></div>
+  <div class="card"><div class="eyebrow">Settings</div>
+    <div class="tog"><span>Wrist saver (no hand-weight moves)</span><button class="btn small" data-a="wrist" aria-pressed="${S.wrist}">${S.wrist?"On":"Off"}</button></div>
+    <div class="tog"><span>Spoken coaching</span><button class="btn small" data-a="voice" aria-pressed="${S.voice}">${S.voice?"On":"Off"}</button></div>
+    <label class="f" for="anchor">Date she is 32 weeks 0 days</label>
+    <input type="date" id="anchor" value="${S.anchor}" data-c="anchor">
+    <label class="f" for="remind">Daily reminder time</label>
+    <input type="time" id="remind" value="${S.remind}" data-c="remind">
+    <a class="btn brand block" style="margin-top:12px;text-decoration:none" href="${cal}" target="_blank" rel="noopener">Add a daily reminder to Google Calendar</a>
+    <button class="btn block stop" style="margin-top:12px" data-a="wipe">${sheet==="wipe"?"Tap again to erase all saved data":"Erase saved data"}</button>
+  </div>`;
+}
+
+function viewPlayer(){
+  const s=P.steps[P.i];
+  if(P.stage==="gate"){
+    return `<div class="player"><div class="in">
+      <div class="eyebrow">Before you start</div>
+      <h1 class="pname">Quick safety check</h1>
+      <div class="card" style="margin-top:0"><p>Is all of this true right now?</p>
+        <ul style="margin:8px 0 0;padding-left:20px">
+          <li>The baby has been moving as usual today</li>
+          <li>No bleeding or fluid leaking</li>
+          <li>No regular, painful tightening</li>
+          <li>No severe headache, vision changes or chest pain</li>
+          <li>No new pain or swelling in one calf</li>
+          <li>You feel well and not dizzy</li>
+        </ul></div>
+      <p class="muted">Effort target: you can talk in full sentences. Drink water, keep the room cool, and stop at any pain.</p>
+      <div style="flex:1"></div>
+      <button class="btn primary block" style="min-height:60px;font-size:19px" data-a="gateok">Yes, all of that is true. Begin.</button>
+      <button class="btn stop block" data-a="gatebad">No, something is off</button>
+      <button class="btn block" data-a="exit">Back</button>
+    </div></div>`;
+  }
+  if(P.stage==="checkin"){
+    const mins=Math.max(1,Math.round((Date.now()-P.began)/60000));
+    return `<div class="player"><div class="in">
+      <div class="eyebrow">Session complete</div>
+      <h1 class="pname">Well done. ${mins} min.</h1>
+      <div class="card" style="margin-top:0"><div class="eyebrow">How did the effort feel?</div>
+        <div class="seg" id="talk">
+          <button data-a="talk" data-v="easy" aria-pressed="false">Easy</button>
+          <button data-a="talk" data-v="ok" aria-pressed="true">Comfortable</button>
+          <button data-a="talk" data-v="hard" aria-pressed="false">Breathless</button>
+        </div></div>
+      <div class="card" style="margin-top:0"><label for="pw" class="eyebrow">Wrists and hands soreness: <span id="pwv">0</span> / 10</label>
+        <input type="range" id="pw" min="0" max="10" value="0" data-r="pwv">
+        <label for="pp" class="eyebrow" style="display:block;margin-top:8px">Pelvis, hips and back soreness: <span id="ppv">0</span> / 10</label>
+        <input type="range" id="pp" min="0" max="10" value="0" data-r="ppv"></div>
+      <div style="flex:1"></div>
+      <button class="btn primary block" style="min-height:60px;font-size:19px" data-a="savelog">Save and finish</button>
+    </div></div>`;
+  }
+  const e=EX[s.ex||s.next], total=P.steps.length;
+  const segs=P.steps.map((x,i)=>`<i class="${i<P.i?"d":i===P.i?"c":""}"></i>`).join("");
+  let center="", ctl="";
+  if(s.k==="r"){
+    center=`<div class="card" style="margin:0;text-align:center"><div class="eyebrow">Set ${s.set} of ${s.sets}</div>
+      <div style="font-family:var(--font-display);font-size:56px;font-weight:700">${s.n}</div><div class="muted">slow reps: 2 seconds up, 3 seconds down</div></div>`;
+    ctl=`<button class="btn primary block" style="min-height:64px;font-size:20px" data-a="setdone">Set done</button>`;
+  }else{
+    const sec=s.s;
+    center=`<div class="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90" fill="none" stroke="var(--line)" stroke-width="12"/><circle id="pring" cx="100" cy="100" r="90" fill="none" stroke="${s.k==="rest"?"var(--accent)":"var(--brand)"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="565.5" stroke-dashoffset="0"/></svg>
+      <div class="big"><span id="ptime">${sec>=60?Math.floor(sec/60)+":"+pad(sec%60):sec}</span><small>${s.k==="rest"?"rest":"seconds"}</small></div></div>`;
+    ctl=`<div class="ctl"><button class="btn" data-a="back">Back</button><button class="btn brand" data-a="pause">${P.paused?"Resume":"Pause"}</button><button class="btn" data-a="skip">Skip</button></div>`;
+  }
+  return `<div class="player"><div class="in">
+    <div class="segs" aria-label="Progress">${segs}</div>
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">${esc(SESSIONS[P.id].name)} · ${Math.min(P.i+1,total)}/${total}</span>
+      <button class="btn small" data-a="voice2">${S.voice?"Voice on":"Voice off"}</button></div>
+    ${s.k==="rest"?`<h1 class="pname">Rest</h1><p class="cue">Next: ${esc(EX[s.next].n)}. Shake out and breathe.</p>`:
+    `<h1 class="pname">${esc(e.n)}${s.side?` <span class="chip" style="font-size:16px;background:var(--accent-soft);color:var(--accent)">${s.side} side</span>`:""}</h1>
+    <p class="cue" data-a="repeat" role="button" tabindex="0">${esc(e.c)}</p>
+    ${S.wrist&&e.w?`<div class="wnote"><b>Wrist friendly:</b> ${esc(e.w)}</div>`:""}`}
+    ${window.figHas&&figHas(s.ex||s.next)?`<div class="figbox">${figSVG(s.ex||s.next)}<p class="figcap">${s.k==="rest"?"Next up. ":""}Diagram${(figSVG(s.ex||s.next).includes("two"))?", two positions":""}. Copy the shape, not the depth.</p></div>`:""}
+    ${center}
+    <div style="flex:1"></div>
+    ${ctl}
+    <button class="btn stop block" data-a="stop">Something hurts or feels wrong</button>
+  </div></div>`;
+}
+
+function viewSheet(){
+  if(sheet==="stop")return `<div class="sheet"><div class="box"><h2>Stop and rest</h2>
+    <p>Sit or lie on your side and sip water. Get medical help straight away for bleeding, fluid leaking, regular painful tightening, chest pain, severe headache or vision changes, one-sided calf pain or swelling, severe breathlessness, dizziness that does not pass, or less baby movement than usual.</p>
+    <p><b>Singapore ambulance: 995.</b> For anything less urgent, call your OB or the hospital maternity line.</p>
+    <button class="btn brand block" data-a="resume">I'm fine, resume</button>
+    <button class="btn block" data-a="endnow">End session now</button></div></div>`;
+  if(sheet==="gatebad")return `<div class="sheet"><div class="box"><h2>No exercise today</h2>
+    <p>Rest, and contact your OB, midwife or the hospital maternity unit about what you noticed. If it is bleeding, leaking fluid, regular painful tightening, chest pain or reduced baby movement, go now. <b>Ambulance in Singapore: 995.</b></p>
+    <button class="btn brand block" data-a="exit">Close</button></div></div>`;
+  return "";
+}
+
+function render(){
+  const app=document.getElementById("app");
+  let html=tab==="today"?viewToday():tab==="plan"?viewPlan():tab==="log"?viewLog():viewLearn();
+  if(P)html+=viewPlayer();
+  html+=viewSheet();
+  app.innerHTML=html;
+  document.querySelectorAll("#tabs button").forEach(b=>{if(b.dataset.v===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  document.getElementById("tabs").style.display=P?"none":"flex";
+  if(P&&P.stage==="run"){const s=P.steps[P.i];if(s&&s.k!=="r")paint(P.left-(P.paused?(P.pausedAt-P.t0)/1000:(Date.now()-P.t0)/1000))}
+}
+
+/* ---------- Actions ---------- */
+const A={
+  tab(b){tab=b.dataset.v;sheet=null;window.scrollTo(0,0);render()},
+  start(b){startSession(b.dataset.v)},
+  swap(b){S.swap[ymd(new Date())]=b.dataset.v;save();render()},
+  cramp(b){S.cramps[ymd(new Date())]=+b.dataset.v;save();render()},
+  walk(b){const k=ymd(new Date()),v=+b.dataset.v;if(v<0)delete S.walks[k];else S.walks[k]=(S.walks[k]||0)+v;save();render()},
+  wrist(){S.wrist=!S.wrist;save();render()},
+  voice(){S.voice=!S.voice;save();render()},
+  voice2(){S.voice=!S.voice;if(!S.voice){try{speechSynthesis.cancel()}catch(e){}}save();render()},
+  gateok(){P.stage="run";lockOn();enterStep()},
+  gatebad(){sheet="gatebad";render()},
+  exit(){clearInterval(tick);lockOff();P=null;sheet=null;try{speechSynthesis.cancel()}catch(e){}render()},
+  pause(){if(P.paused){P.t0+=Date.now()-P.pausedAt;P.paused=false}else{P.paused=true;P.pausedAt=Date.now();try{speechSynthesis.cancel()}catch(e){}}render()},
+  skip(){nextStep()},
+  back(){if(P.i>0){P.i--;enterStep()}},
+  setdone(){beep(660,120);nextStep()},
+  repeat(){const s=P.steps[P.i];const e=EX[s.ex||s.next];speak((s.side?s.side+" side. ":"")+e.n+". "+e.c+(S.wrist&&e.w?" Wrist friendly option: "+e.w:""))},
+  stop(){P.paused=true;P.pausedAt=Date.now();try{speechSynthesis.cancel()}catch(e){}sheet="stop";render()},
+  resume(){sheet=null;P.t0+=Date.now()-P.pausedAt;P.paused=false;render()},
+  endnow(){sheet=null;P.stage="checkin";clearInterval(tick);lockOff();render()},
+  talk(b){P.talk=b.dataset.v;document.querySelectorAll("#talk button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)))},
+  savelog(){
+    const mins=Math.max(1,Math.round((Date.now()-P.began)/60000));
+    S.logs.push({d:ymd(new Date()),id:P.id,mins,talk:P.talk||"ok",wrist:+document.getElementById("pw").value,pelvis:+document.getElementById("pp").value});
+    save();A.exit()},
+  copy(){
+    const lg=S.logs.slice(-14).map(l=>`${l.d} ${SESSIONS[l.id]?.name||l.id} ${l.mins} min, effort ${l.talk}, wrists ${l.wrist}/10, pelvis-back ${l.pelvis}/10`).join("\n");
+    const cr=Object.keys(S.cramps).sort().slice(-14).map(k=>`${k}: ${S.cramps[k]}`).join(", ");
+    const txt=`Prenatal movement summary\nSessions (last 14):\n${lg||"none"}\nLeg cramps per night: ${cr||"not logged"}`;
+    const done=ok=>{const el=document.getElementById("copied");if(el)el.textContent=ok?"Copied.":"Copy was blocked. Select and copy the text below.\n"+txt};
+    try{navigator.clipboard.writeText(txt).then(()=>done(true),()=>done(false))}catch(e){done(false)}},
+  wipe(){if(sheet==="wipe"){S=defaults();save();sheet=null}else sheet="wipe";render()}
+};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a]){e.preventDefault();A[b.dataset.a](b)}});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.a==="repeat"){e.preventDefault();A.repeat()}});
+document.addEventListener("change",e=>{const c=e.target.dataset.c;if(c==="anchor"&&e.target.value){S.anchor=e.target.value;save();render()}if(c==="remind"&&e.target.value){S.remind=e.target.value;save();render()}});
+document.addEventListener("input",e=>{const r=e.target.dataset.r;if(r){document.getElementById(r).textContent=e.target.value}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&P&&P.stage==="run")lockOn()});
+try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+render();
+</script>
+</body>
+</html>
